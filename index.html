@@ -61,7 +61,6 @@
 
   --overlay: rgba(0, 0, 0, 0.60);
 
-  /* Цвета блока кода (тёмная тема) */
   --code-bg: #16161d;
   --code-header-bg: #1c1c25;
   --code-border: #24242c;
@@ -231,13 +230,7 @@ button {
   white-space: pre-wrap;
 }
 
-/* Текстовые сегменты внутри пузыря ИИ (когда есть блоки кода) */
-.msg-text {
-  /* line breaks уже преобразованы в <br>, поэтому pre-wrap не нужен */
-}
-
 .msg-text + .msg-text { margin-top: 8px; }
-
 .msg-text strong { font-weight: 600; }
 
 .inline-code {
@@ -783,7 +776,6 @@ button {
 .switch input:checked + .switch__slider { background: var(--accent); }
 .switch input:checked + .switch__slider::before { transform: translateX(20px); }
 
-/* Тонкие полосы прокрутки (десктоп) */
 .messages::-webkit-scrollbar,
 .sidebar__list::-webkit-scrollbar,
 .settings::-webkit-scrollbar,
@@ -803,7 +795,6 @@ button {
 
 <div class="app">
 
-  <!-- ===================== ШАПКА ===================== -->
   <header class="header">
     <button class="icon-btn" id="menuBtn" aria-label="Открыть меню">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
@@ -822,7 +813,6 @@ button {
     <h1 class="header__title">Voda AI</h1>
   </header>
 
-  <!-- ===================== ОСНОВНАЯ ОБЛАСТЬ ===================== -->
   <main class="main">
 
     <div class="chat-view" id="chatView">
@@ -871,7 +861,6 @@ button {
   </main>
 </div>
 
-<!-- ===================== БОКОВОЕ МЕНЮ ===================== -->
 <div class="overlay" id="overlay"></div>
 
 <aside class="sidebar" id="sidebar">
@@ -903,39 +892,35 @@ button {
 
 <script>
 /* ============================================================
-   НАСТРОЙКИ API — ВСТАВЬТЕ СВОИ ЗНАЧЕНИЯ СЮДА
+   НАСТРОЙКИ API
    ------------------------------------------------------------
-   1) API_KEY — API-ключ сервисного аккаунта Yandex Cloud.
-      Где взять: console.yandex.cloud → каталог → «Сервисные аккаунты»
-      → создать аккаунт с ролью ai.languageModels.user (и
-      ai.imageGeneration.user для картинок) → «Создать новый ключ»
-      → «API-ключ».
-
-   2) FOLDER_ID — идентификатор каталога (folder_id).
-      Где взять: console.yandex.cloud → выберите каталог →
-      его ID показан в списке каталогов / в настройках каталога.
+   ВПИШИТЕ СВОИ ЗНАЧЕНИЯ МЕЖДУ КАВЫЧКАМИ:
+   API_KEY   — ключ сервисного аккаунта Yandex Cloud
+   FOLDER_ID — идентификатор каталога
    ============================================================ */
 
-const API_KEY   = 'AQVN1rXidsLTmkQyBiUnn55DiDjUZyBJ1Btmfbfc';   // <-- СЮДА вставьте ваш API-ключ, например: 'AQVN...'
-const FOLDER_ID = 'ajemmnh7dgmjj92341h5';   // <-- СЮДА вставьте ваш folder_id, например: 'b1g...'
+const API_KEY   = 'AQVN1rXidsLTmkQyBiUnn55DiDjUZyBJ1Btmfbfc';   // <-- сюда ваш API-ключ
+const FOLDER_ID = 'ajemmnh7dgmjj92341h5';   // <-- сюда ваш folder_id
 
 
 /* ============================================================
-   КОНСТАНТЫ ЗАПРОСА
+   АДРЕСА ПРОКСИ (ВАШ CLOUDFLARE WORKER)
    ============================================================ */
 
-const API_URL = 'https://proxy.uixray.tech/api/yandex';
-const IMAGE_API_URL = 'https://llm.api.cloud.yandex.net/foundationModels/v1/imageGenerationAsync';
-const OPERATIONS_URL = 'https://llm.api.cloud.yandex.net/operations/';
+const API_URL        = 'https://dry-poetry-1fa6voda-proxy.wentercorporation.workers.dev/completion';
+const IMAGE_API_URL  = 'https://dry-poetry-1fa6voda-proxy.wentercorporation.workers.dev/image';
+const OPERATIONS_URL = 'https://dry-poetry-1fa6voda-proxy.wentercorporation.workers.dev/operations/';
 
-const MODEL_NAME = 'yandexgpt-lite';
+
+/* ============================================================
+   КОНСТАНТЫ МОДЕЛИ
+   ============================================================ */
+
+const MODEL_NAME  = 'yandexgpt-lite';
 const IMAGE_MODEL = 'yandex-art/latest';
-
 const TEMPERATURE = 0.6;
-const MAX_TOKENS = 2000;
+const MAX_TOKENS  = 2000;
 
-/* Системная инструкция — задаёт характер ассистента и правила
-   генерации изображений (спец-тег [IMAGE: ...]). */
 const SYSTEM_PROMPT =
   'Ты — Voda AI, дружелюбный и полезный ассистент. ' +
   'Отвечай понятно, по делу и на языке пользователя. ' +
@@ -949,10 +934,6 @@ const SYSTEM_PROMPT =
   'Если пользователь просто общается или задаёт вопросы — отвечай ' +
   'обычным текстом, без тега. ' +
   'Для кода используй markdown-блоки ```язык ... ```.';
-
-/* ============================================================
-   КЛЮЧИ localStorage
-   ============================================================ */
 
 const STORAGE_CHATS   = 'voda_chats';
 const STORAGE_CURRENT = 'voda_current';
@@ -1063,7 +1044,7 @@ function createChat(firstText) {
 }
 
 /* ============================================================
-   ПОДСВЕТКА СИНТАКСИСА (базовая, без библиотек)
+   ПОДСВЕТКА СИНТАКСИСА
    ============================================================ */
 
 function highlightCode(code, lang) {
@@ -1072,7 +1053,6 @@ function highlightCode(code, lang) {
 
   const l = lang.toLowerCase();
 
-  // JS / TS
   if (['js', 'javascript', 'ts', 'typescript', 'jsx', 'tsx'].includes(l)) {
     const re = /(\/\/[^\n]*)|(&quot;.*?&quot;|&#39;.*?&#39;|`.*?`)|(\b(?:const|let|var|function|return|if|else|for|while|class|new|this|async|await|import|export|from|as|try|catch|finally|throw|typeof|instanceof|true|false|null|undefined|switch|case|break|continue|default|delete|in|of)\b)|(\b\d+(?:\.\d+)?\b)/g;
     return escaped.replace(re, (m, com, str, kw, num) => {
@@ -1084,7 +1064,6 @@ function highlightCode(code, lang) {
     });
   }
 
-  // HTML / XML
   if (l === 'html' || l === 'xml') {
     const re = /(&lt;\/?)([\w-]+)|(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g;
     return escaped.replace(re, (m, open, tag, str) => {
@@ -1094,7 +1073,6 @@ function highlightCode(code, lang) {
     });
   }
 
-  // CSS
   if (l === 'css') {
     const re = /(\/\*[\s\S]*?\*\/)|(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)|(#[0-9a-fA-F]{3,8})|([\w-]+)(?=\s*:)/g;
     return escaped.replace(re, (m, com, str, hex, prop) => {
@@ -1106,7 +1084,6 @@ function highlightCode(code, lang) {
     });
   }
 
-  // Python
   if (l === 'py' || l === 'python') {
     const re = /(#[^\n]*)|(&quot;.*?&quot;|&#39;.*?&#39;)|(\b(?:def|class|return|if|elif|else|for|while|import|from|as|try|except|finally|raise|with|lambda|True|False|None|and|or|not|in|is|pass|break|continue)\b)|(\b\d+(?:\.\d+)?\b)/g;
     return escaped.replace(re, (m, com, str, kw, num) => {
@@ -1133,14 +1110,13 @@ function langToExt(lang) {
 }
 
 /* ============================================================
-   СОЗДАНИЕ БЛОКА КОДА
+   БЛОК КОДА
    ============================================================ */
 
 function createCodeBlock(lang, code) {
   const block = document.createElement('div');
   block.className = 'code-block';
 
-  // Шапка: язык + кнопки
   const header = document.createElement('div');
   header.className = 'code-block__header';
 
@@ -1161,7 +1137,6 @@ function createCodeBlock(lang, code) {
       copyBtn.textContent = 'Скопировано';
       setTimeout(() => copyBtn.textContent = 'Копировать', 1500);
     } catch (e) {
-      // fallback: старый способ
       const ta = document.createElement('textarea');
       ta.value = code;
       ta.style.position = 'fixed';
@@ -1196,7 +1171,6 @@ function createCodeBlock(lang, code) {
   header.appendChild(langEl);
   header.appendChild(actions);
 
-  // Код
   const pre = document.createElement('pre');
   pre.className = 'code-block__pre';
   pre.innerHTML = highlightCode(code, lang);
@@ -1211,8 +1185,6 @@ function createCodeBlock(lang, code) {
    РЕНДЕР MARKDOWN
    ============================================================ */
 
-// Текстовый сегмент (не код): экранируем HTML, применяем базовую
-// inline-разметку (**, `), переводы строк → <br>.
 function renderTextSegment(text) {
   let html = escapeHtml(text);
   html = html.replace(/\n/g, '<br>');
@@ -1221,7 +1193,6 @@ function renderTextSegment(text) {
   return html;
 }
 
-// Парсим текст на блоки кода и текстовые сегменты, возвращаем DocumentFragment
 function renderMarkdown(text) {
   const frag = document.createDocumentFragment();
   const re = /```(\w*)\n?([\s\S]*?)```/g;
@@ -1278,7 +1249,6 @@ function scrollToBottom() {
   });
 }
 
-// Сообщение с готовой картинкой
 function createImageMessage(m) {
   const wrap = document.createElement('div');
   wrap.className = 'msg-wrap';
@@ -1316,7 +1286,6 @@ function createImageMessage(m) {
   return wrap;
 }
 
-// Сообщение с ещё не готовой картинкой (анимация)
 function createImagePendingMessage(m) {
   const wrap = document.createElement('div');
   wrap.className = 'msg-wrap';
@@ -1358,13 +1327,8 @@ function createMessageEl(m) {
     return el;
   }
 
-  if (m.image) {
-    return createImageMessage(m);
-  }
-
-  if (m.imagePending) {
-    return createImagePendingMessage(m);
-  }
+  if (m.image) return createImageMessage(m);
+  if (m.imagePending) return createImagePendingMessage(m);
 
   if (m.role === 'user') {
     const el = document.createElement('div');
@@ -1373,7 +1337,6 @@ function createMessageEl(m) {
     return el;
   }
 
-  // Ответ ИИ обычным текстом (с возможными блоками кода)
   const el = document.createElement('div');
   el.className = 'msg msg--ai';
   el.appendChild(renderMarkdown(m.text || ''));
@@ -1394,10 +1357,7 @@ function renderMessages() {
     return;
   }
 
-  chat.messages.forEach(m => {
-    messages.appendChild(createMessageEl(m));
-  });
-
+  chat.messages.forEach(m => messages.appendChild(createMessageEl(m)));
   scrollToBottom();
 }
 
@@ -1464,7 +1424,7 @@ function renderChatList() {
 }
 
 /* ============================================================
-   ДЕЙСТВИЯ ПОЛЬЗОВАТЕЛЯ
+   ДЕЙСТВИЯ
    ============================================================ */
 
 function openSidebar() {
@@ -1570,7 +1530,7 @@ function updateSendButton() {
 }
 
 /* ============================================================
-   ЗАПРОС К YANDEX AI STUDIO (текст)
+   ЗАПРОС К ТЕКСТОВОЙ МОДЕЛИ (через прокси)
    ============================================================ */
 
 async function requestCompletion(history) {
@@ -1587,9 +1547,7 @@ async function requestCompletion(history) {
       .filter(m => !m.error)
       .map(m => ({
         role: m.role,
-        text: m.image
-          ? (m.text || '[изображение]')
-          : (m.text || '')
+        text: m.image ? (m.text || '[изображение]') : (m.text || '')
       }))
   ];
 
@@ -1653,7 +1611,7 @@ async function requestCompletion(history) {
 }
 
 /* ============================================================
-   ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЯ (YandexART)
+   ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЯ (через прокси)
    ============================================================ */
 
 async function generateImage(prompt) {
@@ -1687,7 +1645,7 @@ async function generateImage(prompt) {
   const opId = startData && startData.id;
   if (!opId) throw new Error('Не получен ID операции генерации');
 
-  // Шаг 2: опрос операции, пока не будет готово (до ~90 сек)
+  // Шаг 2: опрос операции
   const maxAttempts = 60;
   const pollDelay = 1500;
 
@@ -1695,7 +1653,10 @@ async function generateImage(prompt) {
     await sleep(pollDelay);
 
     const pollRes = await fetch(OPERATIONS_URL + opId, {
-      headers: { 'Authorization': 'Bearer ' + API_KEY }
+      headers: {
+        'Authorization': 'Bearer ' + API_KEY,
+        'x-folder-id': FOLDER_ID
+      }
     });
 
     if (!pollRes.ok) continue;
@@ -1769,7 +1730,6 @@ async function sendMessage() {
 
   hideTyping();
 
-  // Проверяем, не попросил ли ассистент сгенерировать изображение
   const imageMatch = answer.match(/\[IMAGE:\s*([^\]]+)\]/i);
 
   if (imageMatch) {
